@@ -1,36 +1,30 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'node:path';
 
-// Vite configuration for the Fragments AI viewer.
+// Savora Viewer 2.0 – Vite configuration.
 export default defineConfig({
   plugins: [react()],
   // Base path for GitHub Pages project site: https://<user>.github.io/Savora-Viewer/
   base: '/Savora-Viewer/',
   resolve: {
     alias: {
-      'bsdd-ids-validator': path.resolve(__dirname, 'src/ids/vendor/bsdd-ids-validator.ts'),
-      '@ids': path.resolve(__dirname, 'src/ids'),
+      // three's TTFLoader imports opentype.js from a CDN; bundle it locally so
+      // the viewer works offline and never depends on jsdelivr at startup.
+      'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/+esm': 'opentype.js',
     },
   },
   build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 4000,
     rollupOptions: {
       output: {
-        // Keep closely-related libraries together to avoid runtime circular
-        // reference errors in the generated chunks (React/MUI/common vendors).
-        // Strategy: three -> three-vendor, @thatopen -> thatopen-vendor,
-        // and everything else in node_modules into a single 'vendor' chunk.
         manualChunks(id) {
-          if (!id) return;
-          if (id.includes('node_modules')) {
-            if (id.includes('three')) return 'three-vendor';
-            if (id.includes('@thatopen')) return 'thatopen-vendor';
-            // Group MUI and other UI libs with the main vendor chunk to avoid
-            // cross-chunk module init ordering/circular assignment issues.
-            return 'vendor';
-          }
+          if (!id.includes('node_modules')) return;
+          if (id.includes('@thatopen') || id.includes('three') || id.includes('web-ifc') || id.includes('camera-controls')) return 'engine';
+          return 'vendor';
         },
       },
     },
   },
+  worker: { format: 'es' },
 });

@@ -1,0 +1,174 @@
+/**
+ * Savora engine core.
+ *
+ * Everything here is That Open Engine standard setup (copied from the official
+ * engine_components examples). Savora-specific code should live in src/apps.
+ */
+import * as THREE from 'three';
+import * as OBC from '@thatopen/components';
+import * as OBF from '@thatopen/components-front';
+import * as BUI from '@thatopen/ui';
+// Bundled worker that always matches the installed @thatopen/fragments version.
+import fragmentsWorkerUrl from '@thatopen/fragments/worker?url';
+
+export type SavoraWorld = OBC.SimpleWorld<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBF.PostproductionRenderer>;
+
+export interface SavoraEngine {
+  components: OBC.Components;
+  world: SavoraWorld;
+  viewport: BUI.Viewport;
+  fragments: OBC.FragmentsManager;
+  ifcLoader: OBC.IfcLoader;
+  highlighter: OBF.Highlighter;
+  hider: OBC.Hider;
+  grid: OBC.SimpleGrid;
+  /** Fires whenever the set of loaded models changes. */
+  onModelsChanged: OBC.Event<void>;
+}
+
+export const SELECT_COLOR = new THREE.Color('#F07D1A'); // Savora orange
+
+export async function createEngine(): Promise<SavoraEngine> {
+  const components = new OBC.Components();
+  const worlds = components.get(OBC.Worlds);
+  const world = worlds.create<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBF.PostproductionRenderer>();
+  world.name = 'main';
+
+  const viewport = document.createElement('bim-viewport') as BUI.Viewport;
+  viewport.classList.add('savora-viewport');
+
+  world.scene = new OBC.SimpleScene(components);
+  world.scene.setup();
+  world.scene.three.background = null;
+
+  world.renderer = new OBF.PostproductionRenderer(components, viewport);
+  world.camera = new OBC.OrthoPerspectiveCamera(components);
+  await world.camera.controls.setLookAt(30, 20, 30, 0, 0, 0);
+
+  components.init();
+
+  const grid = components.get(OBC.Grids).create(world);
+  grid.config.color.set(0x5c6b7a);
+
+  // Postproduction (deferred pipeline, That Open default look)
+  const { postproduction } = world.renderer;
+  postproduction.enabled = true;
+  void postproduction.deferred;
+  postproduction.mode = OBF.PostproductionMode.DEFERRED;
+  postproduction.style = OBF.PostproductionAspect.COLOR_PEN_SHADOWS;
+  postproduction.basePass.isolatedMaterials.push(grid.material);
+  world.dynamicAnchor = false;
+
+  // Fragments
+  const fragments = components.get(OBC.FragmentsManager);
+  fragments.init(fragmentsWorkerUrl);
+  world.camera.controls.addEventListener('update', () => fragments.core.update());
+  world.onCameraChanged.add((camera) => {
+    for (const [, model] of fragments.list) model.useCamera(camera.three);
+    fragments.core.update(true);
+  });
+
+  const onModelsChanged = new OBC.Event<void>();
+  fragments.list.onItemSet.add(({ value: model }) => {
+    model.useCamera(world.camera.three);
+    world.scene.three.add(model.object);
+    fragments.core.update(true);
+    onModelsChanged.trigger();
+  });
+  fragments.list.onItemDeleted.add(() => onModelsChanged.trigger());
+
+  // Remove z-fighting (official recipe)
+  fragments.core.models.materials.list.onItemSet.add(({ value: material }) => {
+    if (!('isLodMaterial' in material && material.isLodMaterial)) {
+      material.polygonOffset = true;
+      material.polygonOffsetUnits = 1;
+      material.polygonOffsetFactor = Math.random();
+    }
+  });
+
+  // IFC loader with the locally hosted, version-matched web-ifc wasm
+  const ifcLoader = components.get(OBC.IfcLoader);
+  await ifcLoader.setup({
+    autoSetWasm: false,
+    wasm: { path: new URL(`${import.meta.env.BASE_URL}web-ifc/`, window.location.href).href, absolute: true },
+  });
+
+  // Picking, selection, hover & outline
+  components.get(OBC.Raycasters).get(world);
+  const highlighter = components.get(OBF.Highlighter);
+  highlighter.setup({
+    world,
+    selectMaterialDefinition: { color: SELECT_COLOR, opacity: 1, transparent: false, renderedFaces: 0 },
+  });
+  highlighter.zoomToSelection = false;
+
+  const hoverer = components.get(OBF.Hoverer);
+  hoverer.world = world;
+  hoverer.enabled = true;
+  hoverer.material = new THREE.MeshBasicMaterial({ color: 0x1976d2, transparent: true, opacity: 0.35, depthTest: false });
+
+  const hider = components.get(OBC.Hider);
+
+  // Default IDS / BCF / Views / Viewpoints wiring
+  components.get(OBC.Views).world = world;
+  components.get(OBC.Viewpoints).world = world;
+
+  return { components, world, viewport, fragments, ifcLoader, highlighter, hider, grid, onModelsChanged };
+}
+
+/** Loads .ifc or .frag files with progress. Returns created model ids. */
+export async function loadFiles(
+  engine: SavoraEngine,
+  files: Iterable<File>,
+  onProgress?: (file: string, progress: number) => void,
+): Promise<string[]> {
+  const ids: string[] = [];
+  for (const file of files) {
+    const buffer = new Uint8Array(await file.arrayBuffer());
+    const baseName = file.name.replace(/\.(ifc|frag)$/i, '');
+    let modelId = baseName;
+    let n = 1;
+    while (engine.fragments.list.has(modelId)) modelId = `${baseName} (${++n})`;
+    if (/\.frag$/i.test(file.name)) {
+      await engine.fragments.core.load(buffer, { modelId });
+    } else {
+      await engine.ifcLoader.load(buffer, false, modelId, {
+        processData: { progressCallback: (p: number) => onProgress?.(file.name, p) },
+      });
+    }
+    ids.push(modelId);
+  }
+  await fitAll(engine);
+  return ids;
+}
+
+export async function fitAll(engine: SavoraEngine) {
+  await engine.fragments.core.update(true);
+  await engine.world.camera.fitToItems();
+}
+
+export async function downloadModel(engine: SavoraEngine, modelId: string) {
+  const model = engine.fragments.list.get(modelId);
+  if (!model) return;
+  const buffer = await model.getBuffer(false);
+  downloadBlob(new Blob([buffer]), `${modelId}.frag`);
+}
+
+export function downloadBlob(blob: Blob, fileName: string) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = fileName;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+export function pickFiles(accept: string, multiple = true): Promise<File[]> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    input.multiple = multiple;
+    input.onchange = () => resolve(Array.from(input.files ?? []));
+    input.click();
+  });
+}

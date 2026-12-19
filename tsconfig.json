@@ -2,7 +2,11 @@
   "compilerOptions": {
     "target": "ESNext",
     "useDefineForClassFields": true,
-    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "lib": [
+      "DOM",
+      "DOM.Iterable",
+      "ESNext"
+    ],
     "allowJs": false,
     "skipLibCheck": true,
     "esModuleInterop": false,
@@ -14,15 +18,18 @@
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["vite/client", "wicg-file-system-access"],
-    "baseUrl": "./",
-    "paths": {
-      "bsdd-ids-validator": ["src/ids/vendor/bsdd-ids-validator.ts"],
-      "@ids/*": ["src/ids/*"]
-    }
+    "types": [
+      "vite/client",
+      "wicg-file-system-access"
+    ],
+    "tsBuildInfoFile": "node_modules/.tmp/app.tsbuildinfo"
   },
-  "include": ["src"],
+  "include": [
+    "src"
+  ],
   "references": [
-    { "path": "./tsconfig.node.json" }
+    {
+      "path": "./tsconfig.node.json"
+    }
   ]
 }

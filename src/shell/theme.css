@@ -1,0 +1,217 @@
+/*
+ * Savora theme on top of the That Open UI design tokens (--bim-ui_*).
+ * We only override tokens: all menus, panels, tables and toolbars are the
+ * standard @thatopen/ui components.
+ */
+:root,
+html.bim-ui-light,
+html.bim-ui-dark {
+  --savora-blue: #1976d2;
+  --savora-blue-dark: #115293;
+  --savora-orange: #f07d1a;
+  --savora-navy: #0b2a3c;
+
+  --bim-ui_main-base: var(--savora-blue);
+  --bim-ui_main-contrast: #ffffff;
+  --bim-ui_accent-base: var(--savora-orange);
+  --bim-ui_font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  font-family: var(--bim-ui_font-family);
+  background: var(--bim-ui_bg-base);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+#app {
+  height: 100vh;
+  width: 100vw;
+}
+
+/* ---------- Header (Savora app bar) ---------- */
+.savora-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--savora-blue);
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  z-index: 10;
+}
+
+.savora-logo {
+  display: flex;
+  align-items: center;
+  background: #fff;
+  padding: 4px 8px;
+  border-radius: 8px;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.16);
+}
+
+.savora-logo img {
+  height: 26px;
+  display: block;
+}
+
+.savora-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.savora-header .spacer {
+  flex: 1;
+}
+
+.savora-header bim-button {
+  --bim-button--bgc: transparent;
+  --bim-button--c: #fff;
+  --bim-label--c: #fff;
+  --bim-icon--c: #fff;
+  --bim-button--bgc-h: rgba(255, 255, 255, 0.18);
+  flex: 0 0 auto;
+}
+
+.savora-header bim-button[active] {
+  --bim-button--bgc: rgba(255, 255, 255, 0.26);
+}
+
+/* ---------- Sidebar ---------- */
+.savora-sidebar {
+  border-right: 1px solid var(--bim-ui_bg-contrast-20);
+  background: var(--bim-ui_bg-base);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.savora-sidebar bim-tabs {
+  height: 100%;
+}
+
+.savora-sidebar bim-panel {
+  height: 100%;
+  border-radius: 0;
+}
+
+/* ---------- Viewport ---------- */
+.savora-viewport {
+  position: relative;
+  background: #151515;
+}
+
+html.bim-ui-light .savora-viewport {
+  background: radial-gradient(circle at 50% 30%, #2b3640 0%, #151515 75%);
+}
+
+.savora-viewport bim-view-cube {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  z-index: 5;
+}
+
+.savora-toolbar {
+  position: absolute;
+  left: 50%;
+  bottom: 1rem;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: calc(100% - 2rem);
+}
+
+.savora-progress {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 20;
+  min-width: 22rem;
+  padding: 1rem 1.25rem;
+  border-radius: 12px;
+  background: var(--bim-ui_bg-base);
+  color: var(--bim-ui_bg-contrast-100);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  display: none;
+}
+
+.savora-progress.visible {
+  display: block;
+}
+
+.savora-progress .bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--bim-ui_bg-contrast-20);
+  overflow: hidden;
+  margin-top: 0.5rem;
+}
+
+.savora-progress .bar > div {
+  height: 100%;
+  width: 0;
+  background: var(--savora-blue);
+  transition: width 120ms linear;
+}
+
+.savora-hint {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 5;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: rgba(11, 42, 60, 0.85);
+  color: #fff;
+  font-size: 0.75rem;
+  pointer-events: none;
+  display: none;
+}
+
+.savora-hint.visible {
+  display: block;
+}
+
+/* ---------- Dialogs ---------- */
+dialog.savora-dialog {
+  border: none;
+  padding: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+
+dialog.savora-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+/* React (MUI) sub-apps float above the That Open layout */
+#savora-react-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1200;
+}
+
+#savora-react-root > * {
+  pointer-events: auto;
+}
+
+.savora-muted {
+  opacity: 0.7;
+  font-size: 0.75rem;
+  white-space: normal;
+}
+
+@media (max-width: 800px) {
+  .savora-title {
+    display: none;
+  }
+}
