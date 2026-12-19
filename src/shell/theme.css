@@ -132,6 +132,23 @@ html.bim-ui-dark .savora-brand-tag {
   color: #ff9a52;
 }
 
+.savora-credit {
+  margin-left: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--bim-ui_bg-contrast-60);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 120ms ease;
+}
+
+.savora-credit strong {
+  font-weight: 600;
+}
+
+.savora-credit:hover {
+  color: var(--savora-orange);
+}
+
 .savora-header .spacer {
   flex: 1;
 }
@@ -397,6 +414,7 @@ dialog.savora-dialog::backdrop {
 }
 
 @media (max-width: 900px) {
+  .savora-credit,
   .savora-brand-tag,
   .savora-segment bim-button::part(label) {
     display: none;

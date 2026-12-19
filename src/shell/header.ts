@@ -23,6 +23,9 @@ export function createHeader(opts: { onToggleSidebar: () => void }) {
           <span class="savora-brand-name">Savora</span>
           <span class="savora-brand-tag">Viewer ${SAVORA_VERSION}</span>
         </div>
+        <a class="savora-credit" href="https://github.com/ThatOpen" target="_blank" rel="noopener">
+          Built on <strong>That Open Engine</strong>
+        </a>
         <div class="spacer"></div>
         <div class="savora-segment">
           ${tool('filter', 'Filter', 'mdi:filter-cog-outline', 'Parametric model filter')}

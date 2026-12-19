@@ -42,6 +42,8 @@ export async function createEngine(): Promise<SavoraEngine> {
   world.scene.three.background = null;
 
   world.renderer = new OBF.PostproductionRenderer(components, viewport);
+  // The That Open credit lives in the header ("Built on That Open Engine") instead.
+  world.renderer.showLogo = false;
   world.camera = new OBC.OrthoPerspectiveCamera(components);
   await world.camera.controls.setLookAt(30, 20, 30, 0, 0, 0);
 
