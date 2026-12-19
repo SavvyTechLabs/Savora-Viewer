@@ -20,9 +20,12 @@ import { setupViewport } from './apps/viewport';
 import { createIdsPanel } from './apps/ids/IdsChecker';
 import { createBcfPanel } from './apps/bcf';
 import { createViewsPanel } from './apps/views';
+import { createDrawingsApp } from './apps/drawings';
+import { createSearchPanel } from './apps/search';
+import { createDataPanel } from './apps/data';
 import { mountReactApps } from './apps/legacy/ReactApps';
 
-type Layouts = ['main', 'focus'];
+type Layouts = ['main', 'focus', 'sheets', 'focusSheets'];
 
 async function boot() {
   BUI.Manager.init();
@@ -36,17 +39,34 @@ async function boot() {
   const grid = document.createElement('bim-grid') as BUI.Grid<Layouts>;
   grid.id = 'app';
 
+  // Layout state: sidebar visible or not, sheet board visible or not.
+  let sidebarOn = true;
+  let sheetsOn = false;
+  const applyLayout = () => {
+    grid.layout = sidebarOn ? (sheetsOn ? 'sheets' : 'main') : sheetsOn ? 'focusSheets' : 'focus';
+  };
   const header = createHeader({
-    onToggleSidebar: () => (grid.layout = grid.layout === 'main' ? 'focus' : 'main'),
+    onToggleSidebar: () => {
+      sidebarOn = !sidebarOn;
+      applyLayout();
+    },
   });
+  const drawings = createDrawingsApp(engine, (visible) => {
+    sheetsOn = visible;
+    applyLayout();
+  });
+  drawings.board.classList.add('savora-board');
 
   // Tabbed sidebar with one tab per sub-app (bim-tabs / bim-tab).
   const apps: Array<[name: string, icon: string, element: HTMLElement]> = [
     ['Models', 'mdi:layers-outline', createModelsPanel(engine, progress)],
     ['Properties', 'mdi:information-outline', createPropertiesPanel(engine)],
+    ['Search', 'mdi:magnify', createSearchPanel(engine)],
     ['IDS', 'mdi:file-check-outline', createIdsPanel(engine)],
     ['BCF', 'mdi:message-alert-outline', createBcfPanel(engine)],
     ['Views', 'tabler:layout-2', createViewsPanel(engine)],
+    ['Drawings', 'mdi:drawing', drawings.panel],
+    ['Data', 'mdi:database-outline', createDataPanel(engine)],
   ];
   const sidebar = BUI.Component.create<BUI.Tabs>(
     () => BUI.html`
@@ -56,7 +76,7 @@ async function boot() {
   );
   sidebar.classList.add('savora-sidebar');
 
-  grid.elements = { header, sidebar, viewport: engine.viewport } as never;
+  grid.elements = { header, sidebar, viewport: engine.viewport, board: drawings.board } as never;
   grid.layouts = {
     main: {
       template: `
@@ -72,8 +92,24 @@ async function boot() {
         / 1fr
       `,
     },
+    sheets: {
+      template: `
+        "header header" auto
+        "sidebar viewport" minmax(0, 1fr)
+        "sidebar board" minmax(0, 1fr)
+        / 26rem 1fr
+      `,
+    },
+    focusSheets: {
+      template: `
+        "header" auto
+        "viewport" minmax(0, 1fr)
+        "board" minmax(0, 1fr)
+        / 1fr
+      `,
+    },
   };
-  grid.layout = 'main';
+  applyLayout();
   document.body.append(grid);
 
   setupViewport(engine);

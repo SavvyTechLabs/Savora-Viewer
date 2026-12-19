@@ -58,9 +58,9 @@ export function createModelsPanel(engine: SavoraEngine, progress: ProgressOverla
         target.loading = false;
       };
       return BUI.html`
-        <bim-button tooltip-title="Isolate" icon="mdi:filter-variant" @click=${run((m) => hider.isolate(m))}></bim-button>
-        <bim-button tooltip-title="Hide" icon="mdi:eye-off" @click=${run((m) => hider.set(false, m))}></bim-button>
-        <bim-button tooltip-title="Select" icon="solar:cursor-bold" @click=${run((m) => engine.highlighter.highlightByID('select', m, true, true))}></bim-button>`;
+        <bim-button icon="mdi:filter-variant" @click=${run((m) => hider.isolate(m))}><bim-tooltip><bim-label>Isolate</bim-label></bim-tooltip></bim-button>
+        <bim-button icon="mdi:eye-off" @click=${run((m) => hider.set(false, m))}><bim-tooltip><bim-label>Hide</bim-label></bim-tooltip></bim-button>
+        <bim-button icon="solar:cursor-bold" @click=${run((m) => engine.highlighter.highlightByID('select', m, true, true))}><bim-tooltip><bim-label>Select</bim-label></bim-tooltip></bim-button>`;
     },
   };
 

@@ -88,9 +88,9 @@ export function createIdsPanel(engine: SavoraEngine) {
       const r = row.id ? results.get(row.id) : undefined;
       if (!r) return _;
       return BUI.html`
-        <bim-button tooltip-title="Colour pass/fail" icon="mdi:palette" @click=${() => highlight(r)}></bim-button>
-        <bim-button tooltip-title="Isolate failing" icon="mdi:filter-variant" @click=${() => hider.isolate(r.failMap)}></bim-button>
-        <bim-button tooltip-title="Select failing" icon="solar:cursor-bold" @click=${() => engine.highlighter.highlightByID('select', r.failMap, true, true)}></bim-button>`;
+        <bim-button icon="mdi:palette" @click=${() => highlight(r)}><bim-tooltip><bim-label>Colour pass/fail</bim-label></bim-tooltip></bim-button>
+        <bim-button icon="mdi:filter-variant" @click=${() => hider.isolate(r.failMap)}><bim-tooltip><bim-label>Isolate failing</bim-label></bim-tooltip></bim-button>
+        <bim-button icon="solar:cursor-bold" @click=${() => engine.highlighter.highlightByID('select', r.failMap, true, true)}><bim-tooltip><bim-label>Select failing</bim-label></bim-tooltip></bim-button>`;
     },
   };
 

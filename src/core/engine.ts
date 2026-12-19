@@ -11,7 +11,7 @@ import * as BUI from '@thatopen/ui';
 // Bundled worker that always matches the installed @thatopen/fragments version.
 import fragmentsWorkerUrl from '@thatopen/fragments/worker?url';
 
-export type SavoraWorld = OBC.SimpleWorld<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBF.PostproductionRenderer>;
+export type SavoraWorld = OBC.SimpleWorld<OBC.ShadowedScene, OBC.OrthoPerspectiveCamera, OBF.PostproductionRenderer>;
 
 export interface SavoraEngine {
   components: OBC.Components;
@@ -31,14 +31,14 @@ export const SELECT_COLOR = new THREE.Color('#F07D1A'); // Savora orange
 export async function createEngine(): Promise<SavoraEngine> {
   const components = new OBC.Components();
   const worlds = components.get(OBC.Worlds);
-  const world = worlds.create<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBF.PostproductionRenderer>();
+  const world = worlds.create<OBC.ShadowedScene, OBC.OrthoPerspectiveCamera, OBF.PostproductionRenderer>();
   world.name = 'main';
 
   const viewport = document.createElement('bim-viewport') as BUI.Viewport;
   viewport.classList.add('savora-viewport');
 
-  world.scene = new OBC.SimpleScene(components);
-  world.scene.setup();
+  // ShadowedScene = SimpleScene + optional cascaded sun shadows (off by default)
+  world.scene = new OBC.ShadowedScene(components);
   world.scene.three.background = null;
 
   world.renderer = new OBF.PostproductionRenderer(components, viewport);
@@ -49,6 +49,14 @@ export async function createEngine(): Promise<SavoraEngine> {
 
   const grid = components.get(OBC.Grids).create(world);
   grid.config.color.set(0x5c6b7a);
+
+  world.renderer.three.shadowMap.enabled = true;
+  world.renderer.three.shadowMap.type = THREE.VSMShadowMap;
+  world.scene.setup({ shadows: { cascade: 1, resolution: 2048 } });
+  world.scene.three.background = null;
+  world.scene.shadowsEnabled = false;
+  world.scene.distanceRenderer.excludedObjects.add(grid.three);
+
 
   // Postproduction (deferred pipeline, That Open default look)
   const { postproduction } = world.renderer;
@@ -62,16 +70,42 @@ export async function createEngine(): Promise<SavoraEngine> {
   // Fragments
   const fragments = components.get(OBC.FragmentsManager);
   fragments.init(fragmentsWorkerUrl);
+
+  // Per-material clipping so ClipStyler fills sit exactly on the cut.
+  // Must be set before any plane is created; the Clipper then assigns its
+  // plane list to every fragment material by itself
+  // (it only subscribes to fragment materials once fragments are initialised).
+  components.get(OBC.Clipper).localClippingPlanes = true;
   world.camera.controls.addEventListener('update', () => fragments.core.update());
+  world.camera.controls.addEventListener('rest', () => {
+    if (world.scene.shadowsEnabled) void world.scene.updateShadows();
+  });
   world.onCameraChanged.add((camera) => {
     for (const [, model] of fragments.list) model.useCamera(camera.three);
     fragments.core.update(true);
+    world.renderer?.postproduction.updateCamera();
   });
 
   const onModelsChanged = new OBC.Event<void>();
   fragments.list.onItemSet.add(({ value: model }) => {
     model.useCamera(world.camera.three);
     world.scene.three.add(model.object);
+    // Let the worker skip items that are fully clipped away
+    model.getClippingPlanesEvent = () => [...world.renderer!.clippingPlanes];
+    // Shadows (only rendered when world.scene.shadowsEnabled)
+    for (const child of model.object.children) {
+      child.castShadow = true;
+      child.receiveShadow = true;
+    }
+    model.tiles.onItemSet.add(({ value: mesh }) => {
+      if ('isMesh' in mesh) {
+        const mat = (mesh as THREE.Mesh).material as THREE.Material[];
+        if (mat[0]?.opacity === 1) {
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+        }
+      }
+    });
     fragments.core.update(true);
     onModelsChanged.trigger();
   });
@@ -116,6 +150,9 @@ export async function createEngine(): Promise<SavoraEngine> {
   return { components, world, viewport, fragments, ifcLoader, highlighter, hider, grid, onModelsChanged };
 }
 
+/** Original IFC files by model id (used by the IFC splitter / extractor). */
+export const ifcSources = new Map<string, File>();
+
 /** Loads .ifc or .frag files with progress. Returns created model ids. */
 export async function loadFiles(
   engine: SavoraEngine,
@@ -135,6 +172,7 @@ export async function loadFiles(
       await engine.ifcLoader.load(buffer, false, modelId, {
         processData: { progressCallback: (p: number) => onProgress?.(file.name, p) },
       });
+      ifcSources.set(modelId, file);
     }
     ids.push(modelId);
   }

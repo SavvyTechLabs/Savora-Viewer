@@ -215,3 +215,27 @@ dialog.savora-dialog::backdrop {
     display: none;
   }
 }
+
+/* Drawings: sheet board shown under the 3D viewport */
+.savora-board {
+  min-height: 0;
+  border-top: 1px solid var(--bim-ui_bg-contrast-20);
+  background: var(--bim-ui_bg-contrast-10);
+  overflow: hidden;
+}
+
+/* Note pins (Marker) */
+.savora-pin {
+  background: var(--bim-ui_accent-base, #f07d1a);
+  color: #fff;
+  font: 600 12px/1.2 var(--bim-ui_font-family, sans-serif);
+  padding: 4px 8px;
+  border-radius: 12px 12px 12px 2px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+  max-width: 14rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: auto;
+}

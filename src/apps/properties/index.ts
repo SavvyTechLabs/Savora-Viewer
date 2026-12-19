@@ -2,6 +2,7 @@
  * Properties sub-app: That Open itemsData table for the current selection,
  * with search, expand, copy as TSV and CSV export.
  */
+import * as THREE from 'three';
 import * as OBC from '@thatopen/components';
 import * as BUI from '@thatopen/ui';
 import * as BUIC from '@thatopen/ui-obc';
@@ -18,15 +19,33 @@ export function createPropertiesPanel(engine: SavoraEngine, onSelection?: (map: 
   table.indentationInText = false;
 
   let count = 0;
-  const [summary, updateSummary] = BUI.Component.create<BUI.Label, { count: number }>(
-    ({ count }) => BUI.html`<bim-label class="savora-muted">${count ? `${count} element(s) selected` : 'Select an element in the 3D view (Ctrl + click for multi-select)'}</bim-label>`,
+  type Summary = { count: number; size?: string };
+  const [summary, updateSummary] = BUI.Component.create<HTMLElement, Summary>(
+    ({ count, size }) => BUI.html`<div style="display:flex; flex-direction:column; gap:0.25rem;">
+      <bim-label class="savora-muted">${count ? `${count} element(s) selected` : 'Select an element in the 3D view (Ctrl + click for multi-select)'}</bim-label>
+      ${size ? BUI.html`<bim-label icon="tabler:box-model-2">${size}</bim-label>` : null}
+    </div>`,
     { count: 0 },
   );
+
+  // Bounding box of the selection (BoundingBoxer): overall size in metres
+  const boxer = components.get(OBC.BoundingBoxer);
+  const describeSize = async (modelIdMap: OBC.ModelIdMap) => {
+    boxer.list.clear();
+    await boxer.addFromModelIdMap(modelIdMap);
+    const box = boxer.get();
+    boxer.list.clear();
+    if (box.isEmpty()) return undefined;
+    const s = box.getSize(new THREE.Vector3());
+    const f = (n: number) => n.toFixed(2);
+    return `Bounding box ${f(s.x)} × ${f(s.y)} × ${f(s.z)} m · top at ${f(box.max.y)} m`;
+  };
 
   highlighter.events.select.onHighlight.add(async (modelIdMap) => {
     updateTable({ modelIdMap });
     count = Object.values(modelIdMap).reduce((n, ids) => n + ids.size, 0);
-    updateSummary({ count });
+    updateSummary({ count, size: undefined });
+    void describeSize(modelIdMap).then((size) => updateSummary({ count, size }));
     onSelection?.(modelIdMap);
     // Keep raw data of the first selected element for the IDS Creator
     const [modelId, ids] = Object.entries(modelIdMap)[0] ?? [];
@@ -39,7 +58,7 @@ export function createPropertiesPanel(engine: SavoraEngine, onSelection?: (map: 
   });
   highlighter.events.select.onClear.add(() => {
     updateTable({ modelIdMap: {} });
-    updateSummary({ count: 0 });
+    updateSummary({ count: 0, size: undefined });
     appBus.selectedItemData = null;
     appBus.emit();
   });

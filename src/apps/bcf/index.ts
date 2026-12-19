@@ -37,6 +37,14 @@ export function createBcfPanel(engine: SavoraEngine) {
   const [topicsList] = BUIC.tables.topicsList({ components });
   topicsList.selectableRows = true;
 
+  // Topic statistics (ui-obc topicsChart) – refreshes with the topic list
+  const [topicsChart, updateTopicsChart] = BUIC.charts.topicsChart({ components, type: 'pie', addLabels: false });
+  topicsChart.borderColor = '#00000000';
+  const [topicsLegend] = BUIC.charts.labels({ charts: [topicsChart] });
+  topics.list.onItemSet.add(() => updateTopicsChart());
+  topics.list.onItemUpdated.add(() => updateTopicsChart());
+  topics.list.onItemDeleted.add(() => updateTopicsChart());
+
   const [topicForm, updateTopicForm] = BUIC.forms.topic({ components });
   const modal = BUI.Component.create<HTMLDialogElement>(
     () => BUI.html`
@@ -114,6 +122,10 @@ export function createBcfPanel(engine: SavoraEngine) {
           </div>
           <bim-text-input @input=${onSearch} placeholder="Search topics…" debounce="150"></bim-text-input>
           ${topicsList}
+        </bim-panel-section>
+        <bim-panel-section label="Statistics" icon="mdi:chart-pie" collapsed>
+          <div style="height: 14rem">${topicsChart}</div>
+          ${topicsLegend}
         </bim-panel-section>
         <bim-panel-section label="Topic" icon="mdi:card-text-outline">
           ${topicPanel}

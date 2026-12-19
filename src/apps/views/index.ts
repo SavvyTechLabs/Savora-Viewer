@@ -3,7 +3,9 @@
  * and saved camera viewpoints from `Viewpoints`.
  */
 import * as OBC from '@thatopen/components';
+import * as OBF from '@thatopen/components-front';
 import * as BUI from '@thatopen/ui';
+import * as BUIC from '@thatopen/ui-obc';
 import type { SavoraEngine } from '../../core/engine';
 
 type Row = { Name: string; Actions: string };
@@ -29,44 +31,28 @@ export function createViewsPanel(engine: SavoraEngine) {
     Actions: (_, { Name }) => {
       if (!Name || !views.list.get(Name)) return _;
       return BUI.html`
-        <bim-button tooltip-title="Open" icon="solar:cursor-bold" @click=${() => views.open(Name)}></bim-button>
-        <bim-button tooltip-title="Remove" icon="mdi:delete-outline" @click=${() => views.list.delete(Name)}></bim-button>`;
+        <bim-button icon="solar:cursor-bold" @click=${() => views.open(Name)}><bim-tooltip><bim-label>Open</bim-label></bim-tooltip></bim-button>
+        <bim-button icon="mdi:delete-outline" @click=${() => views.list.delete(Name)}><bim-tooltip><bim-label>Remove</bim-label></bim-tooltip></bim-button>`;
     },
   };
   for (const ev of [views.list.onItemSet, views.list.onItemDeleted, views.list.onItemUpdated]) ev.add(() => updateViews());
   views.list.onCleared.add(() => updateViews());
 
+  // Cut fills + outlines in every 2D view (ClipStyler, style defined by the viewport app)
+  const clipStyler = components.get(OBF.ClipStyler);
+  views.list.onItemSet.add(({ value: view }) => {
+    if (clipStyler.styles.has('Section')) clipStyler.createFromView(view, { items: { All: { style: 'Section' } } });
+  });
+
   // ---- Viewpoints table ----
-  const [vpTable, updateVps] = BUI.Component.create<BUI.Table<Row & { Guid: string }>, object>((_state) => {
-    const onCreated = (e?: Element) => {
-      if (!e) return;
-      (e as BUI.Table<Row & { Guid: string }>).data = [...viewpoints.list.values()].map((vp) => ({
-        data: { Name: vp.title || 'Viewpoint', Guid: vp.guid, Actions: '' },
-      }));
-    };
-    return BUI.html`<bim-table ${BUI.ref(onCreated)}></bim-table>`;
-  }, {});
-  vpTable.headersHidden = true;
-  vpTable.noIndentation = true;
-  vpTable.hiddenColumns = ['Guid'];
-  vpTable.columns = ['Name', { name: 'Actions', width: 'auto' }];
-  vpTable.dataTransform = {
-    Actions: (_, { Guid }) => {
-      const vp = Guid ? viewpoints.list.get(Guid) : undefined;
-      if (!vp) return _;
-      return BUI.html`
-        <bim-button tooltip-title="Go" icon="tabler:camera" @click=${() => vp.go()}></bim-button>
-        <bim-button tooltip-title="Remove" icon="mdi:delete-outline" @click=${() => viewpoints.list.delete(vp.guid)}></bim-button>`;
-    },
-  };
-  for (const ev of [viewpoints.list.onItemSet, viewpoints.list.onItemDeleted, viewpoints.list.onItemUpdated]) ev.add(() => updateVps());
+  // Stock ui-obc viewpoints table (go / delete actions built in)
+  const [vpTable] = BUIC.tables.viewpointsList({ components }, true);
 
   const saveViewpoint = async () => {
     const vp = viewpoints.create();
     vp.world = world;
     vp.title = `Viewpoint ${viewpoints.list.size}`;
     await vp.updateCamera();
-    updateVps();
   };
 
   const fromStoreys = async ({ target }: { target: BUI.Button }) => {

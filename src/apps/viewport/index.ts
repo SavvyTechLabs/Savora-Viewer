@@ -4,6 +4,7 @@
  * Each tool is the stock That Open component; we only wire buttons to it.
  */
 import * as THREE from 'three';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import * as OBC from '@thatopen/components';
 import * as OBF from '@thatopen/components-front';
 import * as FRAGS from '@thatopen/fragments';
@@ -11,11 +12,12 @@ import * as BUI from '@thatopen/ui';
 import * as BUIC from '@thatopen/ui-obc';
 import { type SavoraEngine, fitAll } from '../../core/engine';
 
-type Tool = 'select' | 'clip' | 'length' | 'area' | 'volume' | 'angle';
+type Tool = 'select' | 'clip' | 'pin' | 'length' | 'area' | 'volume' | 'angle';
 
 const HINTS: Record<Tool, string> = {
   select: '',
   clip: 'Double-click a surface to add a section plane · Delete removes the plane under the cursor',
+  pin: 'Double-click a surface to drop a note pin · click a pin to remove it',
   length: 'Double-click to start and end a dimension · Delete removes the one under the cursor',
   area: 'Double-click to add points · Enter to close the area · Delete removes',
   volume: 'Double-click an element to measure its volume · Enter to finish',
@@ -37,6 +39,82 @@ export function setupViewport(engine: SavoraEngine) {
   clipper.enabled = false;
   clipper.config.color = new THREE.Color('#1976d2');
 
+  // Section fills + outlines on every clipping plane (ClipStyler)
+  const clipStyler = components.get(OBF.ClipStyler);
+  clipStyler.world = world;
+  clipStyler.styles.set('Section', {
+    linesMaterial: new LineMaterial({ color: '#0b2a3c', linewidth: 2 }),
+    fillsMaterial: new THREE.MeshBasicMaterial({ color: '#cfd8e3', side: THREE.DoubleSide }),
+  });
+  let sectionFills = true;
+  clipper.list.onItemSet.add(({ key }) => {
+    if (sectionFills) clipStyler.createFromClipping(key, { items: { All: { style: 'Section' } } });
+  });
+  const toggleFills = () => {
+    sectionFills = !sectionFills;
+    clipStyler.visible = sectionFills;
+    if (sectionFills) {
+      for (const [key] of clipper.list) {
+        if (!clipStyler.list.has(key)) clipStyler.createFromClipping(key, { items: { All: { style: 'Section' } } });
+      }
+    }
+    updateToolbar();
+  };
+
+  // Outline the selection (Outliner, post-processing based)
+  const outliner = components.get(OBF.Outliner);
+  outliner.world = world;
+  outliner.color = new THREE.Color('#f07d1a');
+  outliner.fillColor = new THREE.Color('#f07d1a');
+  outliner.fillOpacity = 0.15;
+  outliner.enabled = false;
+  const syncOutline = async () => {
+    outliner.clean();
+    if (outliner.enabled) await outliner.addItems(selection());
+  };
+  highlighter.events.select.onHighlight.add(() => void syncOutline());
+  highlighter.events.select.onClear.add(() => outliner.clean());
+  const toggleOutline = async () => {
+    outliner.enabled = !outliner.enabled;
+    await syncOutline();
+    updateToolbar();
+  };
+
+  // Note pins (Marker) placed with the GPU picker (FastModelPicker)
+  const marker = components.get(OBF.Marker);
+  marker.threshold = 10;
+  marker.color = '#f07d1a';
+  const picker = components.get(OBC.FastModelPickers).get(world);
+  const pins = new Set<string>();
+  const addPin = async () => {
+    const point = await picker.getPointAt();
+    if (!point) return;
+    const text = window.prompt('Note for this pin', '');
+    if (text === null) return;
+    const el = document.createElement('div');
+    el.className = 'savora-pin';
+    el.textContent = text || '📍';
+    el.title = 'Click to remove';
+    const id = marker.create(world, el, point);
+    if (!id) return;
+    pins.add(id);
+    el.addEventListener('click', () => {
+      marker.delete(id);
+      pins.delete(id);
+    });
+  };
+  const clearPins = () => {
+    for (const id of pins) marker.delete(id);
+    pins.clear();
+  };
+
+  // Sun shadows (ShadowedScene)
+  const toggleShadows = async () => {
+    world.scene.shadowsEnabled = !world.scene.shadowsEnabled;
+    if (world.scene.shadowsEnabled) await world.scene.updateShadows();
+    updateToolbar();
+  };
+
   const snap = [FRAGS.SnappingClass.POINT, FRAGS.SnappingClass.LINE];
   const length = components.get(OBF.LengthMeasurement);
   const area = components.get(OBF.AreaMeasurement);
@@ -47,9 +125,21 @@ export function setupViewport(engine: SavoraEngine) {
     m.color = new THREE.Color('#f07d1a');
     m.enabled = false;
   }
-  length.snappings = snap;
-  area.snappings = [FRAGS.SnappingClass.POINT];
-  angle.snappings = snap;
+  // Snap settings shared by all measurement tools (SnapResolvers)
+  const snapOptions: Array<[string, FRAGS.SnappingClass]> = [
+    ['Point', FRAGS.SnappingClass.POINT],
+    ['Line', FRAGS.SnappingClass.LINE],
+    ['Face', FRAGS.SnappingClass.FACE],
+  ];
+  let snaps: FRAGS.SnappingClass[] = snap;
+  const setSnaps = (classes: FRAGS.SnappingClass[]) => {
+    snaps = classes;
+    length.snappings = classes;
+    angle.snappings = classes;
+    area.snappings = classes;
+  };
+  setSnaps(snap);
+  components.get(OBC.SnapResolvers).get().precision = 'full';
 
   const measurers = { length, area, volume, angle } as const;
   let tool: Tool = 'select';
@@ -70,6 +160,7 @@ export function setupViewport(engine: SavoraEngine) {
 
   viewport.addEventListener('dblclick', () => {
     if (tool === 'clip') clipper.create(world);
+    else if (tool === 'pin') void addPin();
     else if (tool !== 'select') measurers[tool].create();
   });
   window.addEventListener('keydown', (e) => {
@@ -81,7 +172,7 @@ export function setupViewport(engine: SavoraEngine) {
     }
     if (e.code === 'Delete' || e.code === 'Backspace') {
       if (tool === 'clip') clipper.delete(world);
-      else if (tool !== 'select') measurers[tool].delete();
+      else if (tool !== 'select' && tool !== 'pin') measurers[tool].delete();
     }
   });
 
@@ -131,6 +222,7 @@ export function setupViewport(engine: SavoraEngine) {
 
   const clearMeasurements = () => {
     for (const m of Object.values(measurers)) m.list.clear();
+    clearPins();
   };
 
   const [toolbar, updateToolbar] = BUI.Component.create<BUI.Toolbar, object>((_state) => {
@@ -161,18 +253,26 @@ export function setupViewport(engine: SavoraEngine) {
           ${btn('Area', 'tabler:square-dashed', () => setTool('area'), tool === 'area')}
           ${btn('Volume', 'tabler:box', () => setTool('volume'), tool === 'volume')}
           ${btn('Angle', 'tabler:angle', () => setTool('angle'), tool === 'angle')}
+          ${btn('Note', 'tabler:map-pin-plus', () => setTool('pin'), tool === 'pin')}
           ${btn('Clear', 'mdi:delete-sweep-outline', clearMeasurements)}
         </bim-toolbar-section>
         <bim-toolbar-section label="Display" icon="tabler:palette">
-          <bim-dropdown required style="min-width: 11rem" @change=${({ target }: { target: BUI.Dropdown }) => {
-            world.renderer!.postproduction.style = Number(target.value[0]) as OBF.PostproductionAspect;
-          }}>
-            ${styles.map(([label, value]) => BUI.html`<bim-option label=${label} value=${value} ?checked=${world.renderer!.postproduction.style === value}></bim-option>`)}
-          </bim-dropdown>
-          ${btn('Grid', 'mdi:grid', () => {
-            engine.grid.visible = !engine.grid.visible;
-            updateToolbar();
-          }, engine.grid.visible)}
+          <bim-button vertical label="Display" icon="tabler:adjustments">
+            <bim-context-menu style="gap: 0.5rem; padding: 0.5rem; min-width: 14rem;">
+              <bim-dropdown label="Render style" required @change=${({ target }: { target: BUI.Dropdown }) => {
+                world.renderer!.postproduction.style = Number(target.value[0]) as OBF.PostproductionAspect;
+              }}>
+                ${styles.map(([label, value]) => BUI.html`<bim-option label=${label} value=${value} ?checked=${world.renderer!.postproduction.style === value}></bim-option>`)}
+              </bim-dropdown>
+              <bim-checkbox label="Grid" ?checked=${engine.grid.visible} @change=${({ target }: { target: BUI.Checkbox }) => (engine.grid.visible = target.checked)}></bim-checkbox>
+              <bim-checkbox label="Outline selection" ?checked=${outliner.enabled} @change=${toggleOutline}></bim-checkbox>
+              <bim-checkbox label="Sun shadows" ?checked=${world.scene.shadowsEnabled} @change=${toggleShadows}></bim-checkbox>
+              <bim-checkbox label="Section fills" ?checked=${sectionFills} @change=${toggleFills}></bim-checkbox>
+              <bim-label style="font-weight:600">Measurement snapping</bim-label>
+              ${snapOptions.map(([label, value]) => BUI.html`<bim-checkbox label=${label} ?checked=${snaps.includes(value)}
+                @change=${({ target }: { target: BUI.Checkbox }) => setSnaps(target.checked ? [...snaps, value] : snaps.filter((v) => v !== value))}></bim-checkbox>`)}
+            </bim-context-menu>
+          </bim-button>
         </bim-toolbar-section>
       </bim-toolbar>`;
   }, {});
