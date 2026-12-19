@@ -26,7 +26,7 @@ export interface SavoraEngine {
   onModelsChanged: OBC.Event<void>;
 }
 
-export const SELECT_COLOR = new THREE.Color('#F07D1A'); // Savora orange
+export const SELECT_COLOR = new THREE.Color('#EF6B16'); // Savora orange (logo)
 
 export async function createEngine(): Promise<SavoraEngine> {
   const components = new OBC.Components();
@@ -139,7 +139,7 @@ export async function createEngine(): Promise<SavoraEngine> {
   const hoverer = components.get(OBF.Hoverer);
   hoverer.world = world;
   hoverer.enabled = true;
-  hoverer.material = new THREE.MeshBasicMaterial({ color: 0x1976d2, transparent: true, opacity: 0.35, depthTest: false });
+  hoverer.material = new THREE.MeshBasicMaterial({ color: 0xef6b16, transparent: true, opacity: 0.25, depthTest: false });
 
   const hider = components.get(OBC.Hider);
 

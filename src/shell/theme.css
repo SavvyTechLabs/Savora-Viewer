@@ -1,20 +1,62 @@
 /*
  * Savora theme on top of the That Open UI design tokens (--bim-ui_*).
- * We only override tokens: all menus, panels, tables and toolbars are the
- * standard @thatopen/ui components.
+ * Colours come from the Savora logo: the orange "network brain" (#EF6B16)
+ * and the deep navy wordmark (#0B2A3C). All menus, panels, tables and
+ * toolbars are still the standard @thatopen/ui components; we only set
+ * tokens and lay them out as floating cards.
  */
 :root,
 html.bim-ui-light,
 html.bim-ui-dark {
-  --savora-blue: #1976d2;
-  --savora-blue-dark: #115293;
-  --savora-orange: #f07d1a;
+  --savora-orange: #ef6b16;
+  --savora-orange-600: #d95a0b;
+  --savora-orange-soft: rgb(239 107 22 / 0.14);
   --savora-navy: #0b2a3c;
 
-  --bim-ui_main-base: var(--savora-blue);
+  /* Navy-tinted neutral ramp shared by light (base = 10) and dark (base = 0) */
+  --bim-ui_gray-0: #08131c;
+  --bim-ui_gray-1: #0f2130;
+  --bim-ui_gray-2: #172d3f;
+  --bim-ui_gray-3: #213a4e;
+  --bim-ui_gray-4: #3a5266;
+  --bim-ui_gray-5: #5b7084;
+  --bim-ui_gray-6: #8597a7;
+  --bim-ui_gray-7: #b0bdc8;
+  --bim-ui_gray-8: #dbe2e8;
+  --bim-ui_gray-9: #eef2f5;
+  --bim-ui_gray-10: #ffffff;
+
+  --bim-ui_main-base: var(--savora-orange);
   --bim-ui_main-contrast: #ffffff;
   --bim-ui_accent-base: var(--savora-orange);
-  --bim-ui_font-family: 'Inter', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bim-ui_font-family: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bim-ui_font-family-title: var(--bim-ui_font-family);
+
+  --savora-radius: 16px;
+  --savora-radius-sm: 10px;
+  --savora-gap: 0.625rem;
+  --savora-shadow: 0 1px 2px rgb(8 19 28 / 0.06), 0 8px 24px rgb(8 19 28 / 0.08);
+  --savora-shadow-lg: 0 2px 6px rgb(8 19 28 / 0.12), 0 18px 48px rgb(8 19 28 / 0.22);
+  --savora-app-bg: #e9eef3;
+  --savora-glass: rgb(255 255 255 / 0.78);
+  --savora-glass-border: rgb(255 255 255 / 0.7);
+
+  /* Component tokens */
+  --bim-button--bdrs: var(--savora-radius-sm);
+  --bim-input--bdrs: var(--savora-radius-sm);
+  --bim-checkbox--bdrs: 6px;
+  --bim-panel--bdrs: 0;
+  --bim-panel-section--bdrs: 0;
+  --bim-toolbar--bdrs: var(--savora-radius);
+  --bim-tabs--bg: transparent;
+}
+
+html.bim-ui-dark {
+  --savora-app-bg: #050d14;
+  --savora-glass: rgb(15 33 48 / 0.8);
+  --savora-glass-border: rgb(255 255 255 / 0.06);
+  --savora-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px rgb(0 0 0 / 0.35);
+  --savora-shadow-lg: 0 2px 6px rgb(0 0 0 / 0.4), 0 18px 48px rgb(0 0 0 / 0.5);
 }
 
 html,
@@ -24,7 +66,9 @@ body {
   height: 100%;
   overflow: hidden;
   font-family: var(--bim-ui_font-family);
-  background: var(--bim-ui_bg-base);
+  background: var(--savora-app-bg);
+  color: var(--bim-ui_bg-contrast-100);
+  -webkit-font-smoothing: antialiased;
 }
 
 * {
@@ -34,63 +78,148 @@ body {
 #app {
   height: 100vh;
   width: 100vw;
+  padding: 0 var(--savora-gap) var(--savora-gap) 0;
+  gap: var(--savora-gap);
+  background: var(--savora-app-bg);
 }
 
-/* ---------- Header (Savora app bar) ---------- */
+/* ---------- Header ---------- */
 .savora-header {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.4rem 0.75rem;
-  background: var(--savora-blue);
-  color: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
-  z-index: 10;
+  height: 3.5rem;
+  padding: 0 0 0 0.9rem;
 }
 
-.savora-logo {
+.savora-brand {
   display: flex;
   align-items: center;
-  background: #fff;
-  padding: 4px 8px;
-  border-radius: 8px;
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.16);
+  gap: 0.6rem;
+  cursor: pointer;
+  user-select: none;
 }
 
-.savora-logo img {
-  height: 26px;
+.savora-brand-mark {
+  height: 30px;
+  width: auto;
   display: block;
+  filter: drop-shadow(0 2px 6px rgb(239 107 22 / 0.35));
 }
 
-.savora-title {
-  font-weight: 700;
-  font-size: 0.95rem;
-  white-space: nowrap;
+.savora-brand-name {
+  font-weight: 800;
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+  color: var(--savora-navy);
+}
+
+html.bim-ui-dark .savora-brand-name {
+  color: #fff;
+}
+
+.savora-brand-tag {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  color: var(--savora-orange-600);
+  background: var(--savora-orange-soft);
+}
+
+html.bim-ui-dark .savora-brand-tag {
+  color: #ff9a52;
 }
 
 .savora-header .spacer {
   flex: 1;
 }
 
-.savora-header bim-button {
+.savora-segment {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bim-ui_bg-base);
+  box-shadow: var(--savora-shadow);
+}
+
+.savora-segment bim-button,
+.savora-header-icons bim-button {
   --bim-button--bgc: transparent;
-  --bim-button--c: #fff;
-  --bim-label--c: #fff;
-  --bim-icon--c: #fff;
-  --bim-button--bgc-h: rgba(255, 255, 255, 0.18);
+  --bim-button--bgc-h: var(--bim-ui_bg-contrast-10);
   flex: 0 0 auto;
 }
 
-.savora-header bim-button[active] {
-  --bim-button--bgc: rgba(255, 255, 255, 0.26);
+.savora-segment bim-button[active] {
+  --bim-button--bgc: var(--savora-orange);
+  --bim-label--c: #fff;
+  --bim-icon--c: #fff;
 }
 
-/* ---------- Sidebar ---------- */
-.savora-sidebar {
-  border-right: 1px solid var(--bim-ui_bg-contrast-20);
-  background: var(--bim-ui_bg-base);
-  min-width: 0;
+.savora-header-icons {
+  display: flex;
+  gap: 2px;
+}
+
+/* ---------- Icon rail ---------- */
+.savora-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.4rem;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.savora-rail-item {
+  width: 3.6rem;
+  min-height: 3.4rem;
+  --bim-button--bgc: transparent;
+  --bim-button--bgc-h: var(--bim-ui_bg-base);
+  --bim-button--bdrs: 12px;
+  --bim-label--fz: 0.66rem;
+  --bim-label--c: var(--bim-ui_bg-contrast-70);
+  --bim-icon--c: var(--bim-ui_bg-contrast-70);
+  --bim-icon--fz: 1.3rem;
+  transition: transform 120ms ease;
+}
+
+.savora-rail-item.is-active {
+  --bim-button--bgc: var(--bim-ui_bg-base);
+  --bim-label--c: var(--savora-orange-600);
+  --bim-icon--c: var(--savora-orange);
+  box-shadow: var(--savora-shadow);
+  border-radius: 12px;
+}
+
+html.bim-ui-dark .savora-rail-item.is-active {
+  --bim-label--c: #ff9a52;
+}
+
+/* ---------- Cards: sidebar, viewport, sheet board ---------- */
+.savora-sidebar,
+.savora-viewport,
+.savora-board {
+  border-radius: var(--savora-radius);
+  box-shadow: var(--savora-shadow);
   overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+
+.savora-sidebar {
+  background: var(--bim-ui_bg-base);
+}
+
+html.bim-ui-dark .savora-sidebar,
+html.bim-ui-dark .savora-viewport,
+html.bim-ui-dark .savora-board,
+html.bim-ui-dark .savora-segment {
+  outline: 1px solid rgb(255 255 255 / 0.06);
+  outline-offset: -1px;
 }
 
 .savora-sidebar bim-tabs {
@@ -99,17 +228,18 @@ body {
 
 .savora-sidebar bim-panel {
   height: 100%;
-  border-radius: 0;
+  --bim-panel--bg: var(--bim-ui_bg-base);
+  --bim-panel-section--bg: var(--bim-ui_bg-base);
 }
 
 /* ---------- Viewport ---------- */
 .savora-viewport {
   position: relative;
-  background: #151515;
+  background: radial-gradient(120% 90% at 50% 0%, #22394b 0%, #0d1c28 55%, #08131c 100%);
 }
 
 html.bim-ui-light .savora-viewport {
-  background: radial-gradient(circle at 50% 30%, #2b3640 0%, #151515 75%);
+  background: radial-gradient(120% 90% at 50% 0%, #fdfdfe 0%, #e3e9ef 60%, #ccd6df 100%);
 }
 
 .savora-viewport bim-view-cube {
@@ -122,12 +252,25 @@ html.bim-ui-light .savora-viewport {
 .savora-toolbar {
   position: absolute;
   left: 50%;
-  bottom: 1rem;
+  bottom: 0.9rem;
   transform: translateX(-50%);
   z-index: 5;
-  max-width: calc(100% - 2rem);
+  max-width: calc(100% - 1.5rem);
+  --bim-toolbar--bgc: var(--savora-glass);
+  --bim-toolbar--border: 1px solid var(--savora-glass-border);
+  border-radius: var(--savora-radius);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--savora-shadow-lg);
 }
 
+.savora-toolbar bim-button[active] {
+  --bim-button--bgc: var(--savora-orange);
+  --bim-label--c: #fff;
+  --bim-icon--c: #fff;
+}
+
+/* ---------- Overlays ---------- */
 .savora-progress {
   position: absolute;
   top: 50%;
@@ -135,11 +278,14 @@ html.bim-ui-light .savora-viewport {
   transform: translate(-50%, -50%);
   z-index: 20;
   min-width: 22rem;
-  padding: 1rem 1.25rem;
-  border-radius: 12px;
-  background: var(--bim-ui_bg-base);
+  padding: 1.1rem 1.3rem;
+  border-radius: var(--savora-radius);
+  background: var(--savora-glass);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--savora-glass-border);
   color: var(--bim-ui_bg-contrast-100);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  box-shadow: var(--savora-shadow-lg);
   display: none;
 }
 
@@ -148,32 +294,39 @@ html.bim-ui-light .savora-viewport {
 }
 
 .savora-progress .bar {
-  height: 8px;
+  height: 6px;
   border-radius: 999px;
   background: var(--bim-ui_bg-contrast-20);
   overflow: hidden;
-  margin-top: 0.5rem;
+  margin-top: 0.6rem;
 }
 
 .savora-progress .bar > div {
   height: 100%;
   width: 0;
-  background: var(--savora-blue);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff9a52, var(--savora-orange));
   transition: width 120ms linear;
 }
 
 .savora-hint {
   position: absolute;
-  top: 0.75rem;
-  left: 0.75rem;
+  top: 0.9rem;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 5;
-  padding: 0.35rem 0.6rem;
-  border-radius: 6px;
-  background: rgba(11, 42, 60, 0.85);
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  background: rgb(11 42 60 / 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   color: #fff;
   font-size: 0.75rem;
+  font-weight: 500;
   pointer-events: none;
   display: none;
+  box-shadow: var(--savora-shadow);
+  white-space: nowrap;
 }
 
 .savora-hint.visible {
@@ -184,12 +337,18 @@ html.bim-ui-light .savora-viewport {
 dialog.savora-dialog {
   border: none;
   padding: 0;
-  border-radius: 12px;
+  border-radius: var(--savora-radius);
   background: transparent;
+  box-shadow: var(--savora-shadow-lg);
+}
+
+dialog.savora-dialog bim-panel {
+  border-radius: var(--savora-radius);
 }
 
 dialog.savora-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.35);
+  background: rgb(8 19 28 / 0.45);
+  backdrop-filter: blur(4px);
 }
 
 /* React (MUI) sub-apps float above the That Open layout */
@@ -210,32 +369,36 @@ dialog.savora-dialog::backdrop {
   white-space: normal;
 }
 
-@media (max-width: 800px) {
-  .savora-title {
-    display: none;
-  }
-}
-
 /* Drawings: sheet board shown under the 3D viewport */
 .savora-board {
-  min-height: 0;
-  border-top: 1px solid var(--bim-ui_bg-contrast-20);
-  background: var(--bim-ui_bg-contrast-10);
-  overflow: hidden;
+  background: var(--bim-ui_bg-base);
 }
 
 /* Note pins (Marker) */
 .savora-pin {
-  background: var(--bim-ui_accent-base, #f07d1a);
+  background: var(--savora-orange);
   color: #fff;
   font: 600 12px/1.2 var(--bim-ui_font-family, sans-serif);
-  padding: 4px 8px;
-  border-radius: 12px 12px 12px 2px;
-  box-shadow: 0 2px 6px rgb(0 0 0 / 0.3);
+  padding: 5px 10px;
+  border-radius: 12px 12px 12px 3px;
+  box-shadow: 0 4px 14px rgb(239 107 22 / 0.45);
   cursor: pointer;
   max-width: 14rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: auto;
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--bim-ui_bg-contrast-30) transparent;
+}
+
+@media (max-width: 900px) {
+  .savora-brand-tag,
+  .savora-segment bim-button::part(label) {
+    display: none;
+  }
 }

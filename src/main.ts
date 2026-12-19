@@ -9,7 +9,9 @@
  */
 import * as BUI from '@thatopen/ui';
 import * as BUIC from '@thatopen/ui-obc';
+import '@fontsource-variable/plus-jakarta-sans';
 import './shell/theme.css';
+import { registerIcons } from './shell/icons';
 import { createEngine } from './core/engine';
 import { createViewerApi } from './core/viewerApi';
 import { createHeader } from './shell/header';
@@ -27,7 +29,11 @@ import { mountReactApps } from './apps/legacy/ReactApps';
 
 type Layouts = ['main', 'focus', 'sheets', 'focusSheets'];
 
+const SIDEBAR_W = '23rem';
+const RAIL_W = '4.5rem';
+
 async function boot() {
+  registerIcons();
   BUI.Manager.init();
   BUIC.Manager.init();
   document.documentElement.classList.add('bim-ui-light');
@@ -46,10 +52,7 @@ async function boot() {
     grid.layout = sidebarOn ? (sheetsOn ? 'sheets' : 'main') : sheetsOn ? 'focusSheets' : 'focus';
   };
   const header = createHeader({
-    onToggleSidebar: () => {
-      sidebarOn = !sidebarOn;
-      applyLayout();
-    },
+    onToggleSidebar: () => setApp(current, true),
   });
   const drawings = createDrawingsApp(engine, (visible) => {
     sheetsOn = visible;
@@ -68,44 +71,62 @@ async function boot() {
     ['Drawings', 'mdi:drawing', drawings.panel],
     ['Data', 'mdi:database-outline', createDataPanel(engine)],
   ];
+  // Sub-app panels live in a bim-tabs (switchers hidden); the icon rail on the
+  // left switches between them. Clicking the active app collapses the panel.
   const sidebar = BUI.Component.create<BUI.Tabs>(
     () => BUI.html`
-      <bim-tabs switchers-full class="savora-tabs">
+      <bim-tabs switchers-hidden class="savora-tabs">
         ${apps.map(([name, icon, element]) => BUI.html`<bim-tab name=${name} label=${name} icon=${icon}>${element}</bim-tab>`)}
       </bim-tabs>`,
   );
   sidebar.classList.add('savora-sidebar');
 
-  grid.elements = { header, sidebar, viewport: engine.viewport, board: drawings.board } as never;
+  let current = apps[0][0];
+  const [rail, updateRail] = BUI.Component.create<HTMLElement, object>((_s) => BUI.html`
+    <nav class="savora-rail">
+      ${apps.map(([name, icon]) => BUI.html`
+        <bim-button vertical class=${`savora-rail-item${sidebarOn && current === name ? ' is-active' : ''}`} label=${name} icon=${icon}
+          @click=${() => setApp(name, true)}></bim-button>`)}
+    </nav>`, {});
+  const setApp = (name: string, fromRail = false) => {
+    if (fromRail && name === current) sidebarOn = !sidebarOn;
+    else sidebarOn = true;
+    current = name;
+    sidebar.tab = name;
+    applyLayout();
+    updateRail();
+  };
+
+  grid.elements = { header, rail, sidebar, viewport: engine.viewport, board: drawings.board } as never;
   grid.layouts = {
     main: {
       template: `
-        "header header" auto
-        "sidebar viewport" minmax(0, 1fr)
-        / 26rem 1fr
+        "header header header" auto
+        "rail sidebar viewport" minmax(0, 1fr)
+        / ${RAIL_W} ${SIDEBAR_W} 1fr
       `,
     },
     focus: {
       template: `
-        "header" auto
-        "viewport" minmax(0, 1fr)
-        / 1fr
+        "header header" auto
+        "rail viewport" minmax(0, 1fr)
+        / ${RAIL_W} 1fr
       `,
     },
     sheets: {
       template: `
-        "header header" auto
-        "sidebar viewport" minmax(0, 1fr)
-        "sidebar board" minmax(0, 1fr)
-        / 26rem 1fr
+        "header header header" auto
+        "rail sidebar viewport" minmax(0, 1fr)
+        "rail sidebar board" minmax(0, 1fr)
+        / ${RAIL_W} ${SIDEBAR_W} 1fr
       `,
     },
     focusSheets: {
       template: `
-        "header" auto
-        "viewport" minmax(0, 1fr)
-        "board" minmax(0, 1fr)
-        / 1fr
+        "header header" auto
+        "rail viewport" minmax(0, 1fr)
+        "rail board" minmax(0, 1fr)
+        / ${RAIL_W} 1fr
       `,
     },
   };
@@ -116,7 +137,7 @@ async function boot() {
 
   // Selecting an element jumps to the Properties tab
   engine.highlighter.events.select.onHighlight.add(() => {
-    if (sidebar.tab !== 'Properties' && sidebar.tab !== 'IDS' && sidebar.tab !== 'BCF') sidebar.tab = 'Properties';
+    if (!['Properties', 'IDS', 'BCF'].includes(current)) setApp('Properties');
   });
 
   const viewerApi = createViewerApi(engine);

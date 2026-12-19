@@ -37,7 +37,7 @@ export function setupViewport(engine: SavoraEngine) {
   // ----- Tools -----
   const clipper = components.get(OBC.Clipper);
   clipper.enabled = false;
-  clipper.config.color = new THREE.Color('#1976d2');
+  clipper.config.color = new THREE.Color('#ef6b16');
 
   // Section fills + outlines on every clipping plane (ClipStyler)
   const clipStyler = components.get(OBF.ClipStyler);

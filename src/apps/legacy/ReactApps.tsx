@@ -13,9 +13,19 @@ const ModelFilterPanel = React.lazy(() => import('../filter/ModelFilterPanel'));
 const QtoPanel = React.lazy(() => import('../qto/QtoPanel').then((m) => ({ default: m.QtoPanel })));
 const IdsCreatorPanel = React.lazy(() => import('../ids/IdsCreatorPanel'));
 
+// Same brand palette as the That Open theme (src/shell/theme.css)
 const theme = createTheme({
-  palette: { primary: { main: '#1976d2' }, secondary: { main: '#f07d1a' } },
-  shape: { borderRadius: 10 },
+  palette: {
+    primary: { main: '#ef6b16', contrastText: '#ffffff' },
+    secondary: { main: '#0b2a3c' },
+    text: { primary: '#0b2a3c' },
+  },
+  shape: { borderRadius: 12 },
+  typography: { fontFamily: "'Plus Jakarta Sans Variable', system-ui, sans-serif", button: { textTransform: 'none', fontWeight: 600 } },
+  components: {
+    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' }, elevation: { boxShadow: '0 2px 6px rgb(8 19 28 / 0.12), 0 18px 48px rgb(8 19 28 / 0.22)' } } },
+    MuiButton: { defaultProps: { disableElevation: true } },
+  },
 });
 
 interface Props {

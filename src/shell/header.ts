@@ -17,17 +17,23 @@ export function createHeader(opts: { onToggleSidebar: () => void }) {
     };
     const dark = document.documentElement.classList.contains('bim-ui-dark');
     return BUI.html`
-      <div class="savora-header">
-        <bim-button icon="mdi:menu" @click=${opts.onToggleSidebar}><bim-tooltip><bim-label>Toggle side panel</bim-label></bim-tooltip></bim-button>
-        <div class="savora-logo"><img src="${import.meta.env.BASE_URL}savora-logo.png" alt="Savora" /></div>
-        <span class="savora-title">Viewer ${SAVORA_VERSION}</span>
+      <header class="savora-header">
+        <div class="savora-brand" @click=${opts.onToggleSidebar} title="Toggle side panel">
+          <img class="savora-brand-mark" src="${import.meta.env.BASE_URL}savora-icon.png" alt="" />
+          <span class="savora-brand-name">Savora</span>
+          <span class="savora-brand-tag">Viewer ${SAVORA_VERSION}</span>
+        </div>
         <div class="spacer"></div>
-        ${tool('filter', 'Filter', 'mdi:filter-cog-outline', 'Parametric model filter')}
-        ${tool('qto', 'QTO', 'mdi:calculator-variant-outline', 'Quantity take-off & cost')}
-        ${tool('idsCreator', 'IDS Creator', 'mdi:file-document-edit-outline', 'Create IDS specifications')}
-        <bim-button icon=${dark ? 'tabler:sun' : 'tabler:moon'} @click=${toggleTheme}><bim-tooltip><bim-label>Toggle theme</bim-label></bim-tooltip></bim-button>
-        <bim-button icon="mdi:github" @click=${() => window.open('https://github.com/SavvyTechLabs/Savora-Viewer', '_blank', 'noopener')}><bim-tooltip><bim-label>About / report a bug</bim-label></bim-tooltip></bim-button>
-      </div>`;
+        <div class="savora-segment">
+          ${tool('filter', 'Filter', 'mdi:filter-cog-outline', 'Parametric model filter')}
+          ${tool('qto', 'QTO', 'mdi:calculator-variant-outline', 'Quantity take-off & cost')}
+          ${tool('idsCreator', 'IDS Creator', 'mdi:file-document-edit-outline', 'Create IDS specifications')}
+        </div>
+        <div class="savora-header-icons">
+          <bim-button icon=${dark ? 'tabler:sun' : 'tabler:moon'} @click=${toggleTheme}><bim-tooltip><bim-label>${dark ? 'Light mode' : 'Dark mode'}</bim-label></bim-tooltip></bim-button>
+          <bim-button icon="mdi:github" @click=${() => window.open('https://github.com/SavvyTechLabs/Savora-Viewer', '_blank', 'noopener')}><bim-tooltip><bim-label>About / report a bug</bim-label></bim-tooltip></bim-button>
+        </div>
+      </header>`;
   }, {});
   appBus.subscribe(() => update());
   return header;
