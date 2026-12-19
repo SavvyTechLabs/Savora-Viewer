@@ -1,15 +1,13 @@
 /**
  * Tiny shared state between the That Open (Lit) shell and the React sub-apps.
  */
-export type FloatingApp = 'filter' | 'qto' | 'idsCreator' | 'chat' | 'settings';
+export type FloatingApp = 'filter' | 'qto' | 'idsCreator';
 
 type Listener = () => void;
 
 class AppBus {
   private open = new Set<FloatingApp>();
   private listeners = new Set<Listener>();
-  /** Increments when AI settings change, so the chat can reload config. */
-  aiConfigVersion = 0;
   /** Latest selected item data (used by the IDS Creator). */
   selectedItemData: Record<string, unknown> | null = null;
   /** Handlers registered by sub-apps. */

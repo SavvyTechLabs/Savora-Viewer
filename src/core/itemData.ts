@@ -1,6 +1,6 @@
 /**
  * Small helpers that turn That Open `ItemData` into flat, Savora friendly shapes
- * (used by the AI, QTO and filter sub-apps through the ViewerApi).
+ * (used by the QTO and filter sub-apps through the ViewerApi).
  */
 import type { ItemsDataConfig } from './viewerTypes';
 
@@ -61,23 +61,4 @@ export function flattenItem(data: Record<string, unknown>): FlatElement {
     attributes,
     psets,
   };
-}
-
-/** `Pset.Prop -> value` map, used by IDS-like matching and AI indexing. */
-export function flattenPsets(psets: Record<string, Record<string, unknown>>): Record<string, unknown> {
-  const out: Record<string, unknown> = {};
-  for (const [pset, props] of Object.entries(psets)) {
-    for (const [prop, v] of Object.entries(props)) out[`${pset}.${prop}`] = v;
-  }
-  return out;
-}
-
-/** Compact text dump for AI prompts. */
-export function describeElement(el: FlatElement, maxProps = 120): string {
-  const lines = [`${el.ifcClass} "${el.name ?? ''}" GlobalId=${el.GlobalId}`];
-  const flat = flattenPsets(el.psets);
-  const entries = Object.entries(flat);
-  for (const [k, v] of entries.slice(0, maxProps)) lines.push(`  - ${k}: ${String(v)}`);
-  if (entries.length > maxProps) lines.push(`  (${entries.length - maxProps} more properties)`);
-  return lines.join('\n');
 }

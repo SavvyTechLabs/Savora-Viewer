@@ -5,7 +5,7 @@
  *   header | tabbed sidebar (sub-apps) | viewport (+ toolbar, view cube)
  * Each sub-app lives in src/apps/<name> and only wires stock That Open
  * components together. Savora-only tools written in React (Filter, QTO,
- * IDS Creator, AI) are mounted by src/apps/legacy.
+ * IDS Creator) are mounted by src/apps/legacy.
  */
 import * as BUI from '@thatopen/ui';
 import * as BUIC from '@thatopen/ui-obc';
@@ -20,7 +20,6 @@ import { setupViewport } from './apps/viewport';
 import { createIdsPanel } from './apps/ids/IdsChecker';
 import { createBcfPanel } from './apps/bcf';
 import { createViewsPanel } from './apps/views';
-import { createAiBridge } from './apps/ai/aiBridge';
 import { mountReactApps } from './apps/legacy/ReactApps';
 
 type Layouts = ['main', 'focus'];
@@ -85,8 +84,7 @@ async function boot() {
   });
 
   const viewerApi = createViewerApi(engine);
-  const ai = createAiBridge(engine, viewerApi);
-  mountReactApps({ viewerApi, ...ai });
+  mountReactApps({ viewerApi });
 
   // Handy for debugging in the console
   Object.assign(window, { savora: { engine, viewerApi } });

@@ -1,8 +1,8 @@
 # Savora Viewer
 
-A powerful web-based 3D viewer for BIM models with integrated IDS (Information Delivery Specification) validation and AI-powered assistance. Built with React, Vite, Three.js, and That Open Engine libraries, it runs fully in the browser and is optimized for hosting on GitHub Pages.
+A powerful web-based 3D viewer for BIM models with integrated IDS (Information Delivery Specification) validation, BCF and quantity take-off. Built with React, Vite, Three.js, and That Open Engine libraries, it runs fully in the browser and is optimized for hosting on GitHub Pages.
 
-**All data is processed locally in the user's browser (PC, phone, tablet, etc.). Exception: AI Chat sends data to the configured AI provider. If AI Chat is not used, no model data leaves the user's device.** 
+**All data is processed locally in the user's browser (PC, phone, tablet, etc.). No model data leaves the user's device.** 
 
 ## Savora 2.0 (major update)
 
@@ -14,7 +14,8 @@ Savora 2.0 is rebuilt on the latest That Open Engine (`@thatopen/components` 3.6
 - **Sub-apps:** the 7,500-line `App.tsx` is gone. Each feature lives in `src/apps/<name>`.
 - **IDS Checker on That Open `IDSSpecifications`:** our own validator, workers and caches are replaced by the engine's validator and the ui-obc IDS chart.
 - **New features from That Open:** BCF topics (create, comment, viewpoints, import/export `.bcf`), 2D plan and elevation views, saved viewpoints, area / volume / angle measurement, first-person and plan navigation, X-ray (ghost) mode, render styles from the new deferred postproduction pipeline, classifications (category / storey / model) with isolate & hide.
-- **Kept and wired to the new engine:** Parametric Filter, QTO with Excel cost database, IDS Creator (with "validate" straight into the checker) and the AI Chat (Gemini / OpenAI).
+- **Kept and wired to the new engine:** Parametric Filter, QTO with Excel cost database and IDS Creator (with "validate" straight into the checker).
+- **AI Chat removed:** AI will come back later as an MCP server; 2.0 has no AI provider or stored API key.
 - **Robustness:** the fragments worker and web-ifc wasm are now bundled with the app and always match the installed versions (no runtime download from thatopen.github.io / unpkg).
 
 **Project structure**
@@ -31,7 +32,7 @@ src/
     ids/                  IDS Checker (That Open) + IDS Creator (React)
     bcf/                  BCF topics (That Open)
     views/                2D views + viewpoints (That Open)
-    filter/ qto/ ai/      Savora React tools
+    filter/ qto/          Savora React tools
     legacy/ReactApps.tsx  mounts the React tools above the That Open layout
 ```
 
@@ -84,13 +85,6 @@ src/
 8. Click **Save** to download the `.ids` XML file
 9. Click **Load** to import and edit existing IDS files
 
-### Using the AI Assistant
-1. Click the **Chat** button in the top toolbar (or floating icon in the lower-right)
-2. Ensure you have your Google Gemini or OpenAI API key configured
-3. Select an element in the 3D viewer for context (optional)
-4. Type your question in natural language (e.g., "What fire rating does this wall have?")
-5. The AI will analyze your model and provide answers based on element properties
-
 ### Tips & Shortcuts
 - **Mouse Navigation**:
   - Left click + drag: Rotate view
@@ -124,7 +118,6 @@ npm run deploy
 - **Memory Usage**: Multiple large models loaded simultaneously may cause memory issues in some browsers.
 - **Unicode Characters**: Some property names with special characters (en-dash vs hyphen) are normalized for validation accuracy.
 - **Browser Compatibility**: Best experience on Chrome/Edge. Firefox and Safari are supported but may have minor rendering differences.
-- **AI Assistant**: Requires valid Google Gemini API key or OpenAI API key and internet connection. Responses depend on API availability and rate limits.
 
 ## Troubleshooting
  
@@ -149,7 +142,6 @@ npm run deploy
 - **Zustand** for lightweight state management
 - **IndexedDB** for client-side IDS data persistence
 - **Web Workers** for non-blocking validation and property extraction
-- **AI API:s** for AI-powered assistance
 
 ## Roadmap
 

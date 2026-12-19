@@ -25,8 +25,6 @@ export function createHeader(opts: { onToggleSidebar: () => void }) {
         ${tool('filter', 'Filter', 'mdi:filter-cog-outline', 'Parametric model filter')}
         ${tool('qto', 'QTO', 'mdi:calculator-variant-outline', 'Quantity take-off & cost')}
         ${tool('idsCreator', 'IDS Creator', 'mdi:file-document-edit-outline', 'Create IDS specifications')}
-        ${tool('chat', 'AI Chat', 'mdi:robot-outline', 'Ask the AI about the model')}
-        ${tool('settings', '', 'mdi:cog-outline', 'AI settings')}
         <bim-button icon=${dark ? 'tabler:sun' : 'tabler:moon'} tooltip-title="Toggle theme" @click=${toggleTheme}></bim-button>
         <bim-button icon="mdi:github" tooltip-title="About / report a bug" @click=${() => window.open('https://github.com/SavvyTechLabs/Savora-Viewer', '_blank', 'noopener')}></bim-button>
       </div>`;

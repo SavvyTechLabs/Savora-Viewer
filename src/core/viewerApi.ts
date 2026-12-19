@@ -1,6 +1,6 @@
 /**
- * ViewerApi – the contract the Savora React sub-apps (QTO, Filter, IDS Creator,
- * AI) use to talk to the viewer. In 2.0 it is a thin adapter over That Open
+ * ViewerApi – the contract the Savora React sub-apps (QTO, Filter, IDS Creator)
+ * use to talk to the viewer. In 2.0 it is a thin adapter over That Open
  * components (FragmentsManager, Hider, Highlighter) instead of custom caches.
  */
 import * as THREE from 'three';
@@ -8,7 +8,7 @@ import * as OBC from '@thatopen/components';
 import * as FRAGS from '@thatopen/fragments';
 import type { SavoraEngine } from './engine';
 import type { ItemData, ItemsDataConfig, RgbaColor, ViewerApi } from './viewerTypes';
-import { ITEM_DATA_WITH_PSETS, flattenItem, flattenPsets } from './itemData';
+import { ITEM_DATA_WITH_PSETS, flattenItem } from './itemData';
 
 const toMap = (byModel: Record<string, number[] | Set<number>>): OBC.ModelIdMap => {
   const map: OBC.ModelIdMap = {};
@@ -157,17 +157,4 @@ export function createViewerApi(engine: SavoraEngine): ViewerApi {
     },
   };
   return api;
-}
-
-/** Collects every element as {GlobalId, ifcClass, properties} (used by the AI index). */
-export async function collectElements(api: ViewerApi) {
-  const out: Array<{ GlobalId: string; ifcClass: string; properties: Record<string, unknown> }> = [];
-  for await (const batch of api.iterElements({ batchSize: 500 })) {
-    for (const { data } of batch) {
-      const flat = flattenItem(data);
-      if (!flat.GlobalId) continue;
-      out.push({ GlobalId: flat.GlobalId, ifcClass: flat.ifcClass, properties: { Name: flat.name, ...flattenPsets(flat.psets) } });
-    }
-  }
-  return out;
 }

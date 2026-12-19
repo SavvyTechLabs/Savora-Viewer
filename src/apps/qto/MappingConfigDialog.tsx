@@ -24,14 +24,12 @@ import CircularProgress from '@mui/material/CircularProgress';
 import Chip from '@mui/material/Chip';
 import DeleteIcon from '@mui/icons-material/Delete';
 import AddIcon from '@mui/icons-material/Add';
-import AutoFixHighIcon from '@mui/icons-material/AutoFixHigh';
 import SaveIcon from '@mui/icons-material/Save';
 import FileUploadIcon from '@mui/icons-material/FileUpload';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import type { IfcToWbsMapping, CostItem, MappingTemplate } from './types';
 import type { ViewerApi } from '../../core/viewerTypes';
-import { generateMappingSuggestions, suggestQuantityProperty, detectQuantityType, inferQuantityTypeFromIfcClass } from './ai-mapping';
-import { loadApiConfig } from '../../core/utils/apiKeys';
+import { detectQuantityType, inferQuantityTypeFromIfcClass } from './quantityTypes';
 import { 
   saveMappings, 
   loadMappings, 
@@ -70,7 +68,6 @@ export default function MappingConfigDialog({
     return getUiSetting('qtoMappingScanScope') || 'selected';
   });
   const [isScanning, setIsScanning] = useState(false);
-  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [templates, setTemplates] = useState<MappingTemplate[]>([]);
   const [templateName, setTemplateName] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -555,113 +552,6 @@ export default function MappingConfigDialog({
     setMappings(newMappings);
   };
 
-  const handleAISuggest = async () => {
-    const apiConfig = loadApiConfig();
-    if (!apiConfig || !apiConfig.apiKey) {
-      setError('Please configure AI API key in Settings first');
-      return;
-    }
-
-    if (availableIfcClasses.length === 0) {
-      setError('No IFC classes found in model');
-      return;
-    }
-
-    if (costItems.length === 0) {
-      setError('Please connect to cost database first');
-      return;
-    }
-
-    setIsGeneratingAI(true);
-    setError(null);
-
-    try {
-      const suggestions = await generateMappingSuggestions(
-        availableIfcClasses,
-        costItems,
-        apiConfig.provider,
-        apiConfig.apiKey,
-        apiConfig.model || (apiConfig.provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini')
-      );
-
-      // Merge with existing mappings (don't override manual ones)
-      const existingIfcClasses = new Set(mappings.map(m => m.ifcClass));
-      const newSuggestions = suggestions.filter(s => !existingIfcClasses.has(s.ifcClass));
-      
-      setMappings([...mappings, ...newSuggestions]);
-      
-    } catch (err: any) {
-      setError(`AI suggestion failed: ${err.message}`);
-    } finally {
-      setIsGeneratingAI(false);
-    }
-  };
-
-  const handleAISuggestProperty = async (index: number) => {
-    const apiConfig = loadApiConfig();
-    if (!apiConfig || !apiConfig.apiKey) {
-      setError('Please configure AI API key in Settings first');
-      return;
-    }
-
-    const mapping = mappings[index];
-    if (!mapping.ifcClass || !mapping.wbsCode || !viewerApi) {
-      return;
-    }
-
-    const costItem = costItems.find(item => item.wbsCode === mapping.wbsCode);
-    if (!costItem) {
-      setError('Cost item not found');
-      return;
-    }
-
-    setIsGeneratingAI(true);
-    setError(null);
-
-    try {
-      // Use stored sample element from scan, or fetch if not available
-      let sampleElement = sampleElementsByClass[mapping.ifcClass];
-      
-      if (!sampleElement) {
-        setError(`No sample element found for ${mapping.ifcClass}. Please scan the model first.`);
-        return;
-      }
-
-      // Ask AI to suggest the best property
-      const suggestion = await suggestQuantityProperty(
-        mapping.ifcClass,
-        mapping.objectType,
-        sampleElement,
-        costItem.unit,
-        apiConfig.provider,
-        apiConfig.apiKey,
-        apiConfig.model || (apiConfig.provider === 'gemini' ? 'gemini-2.5-flash' : 'gpt-4o-mini')
-      );
-
-      // Detect quantity type from property or infer from IFC class
-      let quantityType = suggestion.quantityType || detectQuantityType(suggestion.propertyName);
-      if (!quantityType) {
-        quantityType = inferQuantityTypeFromIfcClass(mapping.ifcClass);
-      }
-
-      // Update mapping with suggested property and quantity type
-      const newMappings = [...mappings];
-      newMappings[index] = { 
-        ...newMappings[index], 
-        quantityProperty: suggestion.propertyName,
-        quantityType: quantityType as any,
-        propertyConfidence: 0.85 // AI-generated suggestions have good confidence
-      };
-      setMappings(newMappings);
-
-      console.log('AI Property Suggestion:', suggestion.reasoning, 'Type:', quantityType);
-      
-    } catch (err: any) {
-      setError(`AI property suggestion failed: ${err.message}`);
-    } finally {
-      setIsGeneratingAI(false);
-    }
-  };
 
   const handleSave = async () => {
     const validMappings = mappings.filter(m => m.ifcClass && m.wbsCode);
@@ -974,7 +864,7 @@ export default function MappingConfigDialog({
                           </FormControl>
                           {mapping.confidence && (
                             <Typography variant="caption" color="text.secondary">
-                              AI Confidence: {(mapping.confidence * 100).toFixed(0)}%
+                              Confidence: {(mapping.confidence * 100).toFixed(0)}%
                             </Typography>
                           )}
                         </TableCell>
@@ -998,14 +888,6 @@ export default function MappingConfigDialog({
                                 ))}
                               </Select>
                             </FormControl>
-                            <IconButton 
-                              size="small" 
-                              onClick={() => handleAISuggestProperty(index)}
-                              disabled={!mapping.ifcClass || !mapping.wbsCode || isGeneratingAI || !sampleElementsByClass[mapping.ifcClass]}
-                              title="AI suggest property"
-                            >
-                              <AutoFixHighIcon />
-                            </IconButton>
                           </Box>
                           {mapping.ifcClass && availablePropertiesByClass[mapping.ifcClass] && (
                             <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 0.5 }}>
@@ -1073,7 +955,7 @@ export default function MappingConfigDialog({
                       <TableRow>
                         <TableCell colSpan={6} align="center">
                           <Typography variant="body2" color="text.secondary">
-                            No mappings defined. Click + to add or use AI Suggest.
+                            No mappings defined. Click + to add a mapping.
                           </Typography>
                         </TableCell>
                       </TableRow>
@@ -1084,13 +966,6 @@ export default function MappingConfigDialog({
             </Box>
 
             <Box sx={{ p: 2, display: 'flex', alignItems: 'center', borderTop: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
-              <Button
-                startIcon={isGeneratingAI ? <CircularProgress size={16} /> : <AutoFixHighIcon />}
-                onClick={handleAISuggest}
-                disabled={isGeneratingAI || isScanning}
-              >
-                {isGeneratingAI ? 'Generating...' : 'AI Suggest Mappings'}
-              </Button>
               <Box sx={{ flex: 1 }} />
               <Button onClick={onClose} sx={{ mr: 1 }}>Cancel</Button>
               <Button variant="contained" onClick={handleSave}>
