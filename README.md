@@ -1,15 +1,48 @@
 # Savora Viewer
 
-A powerful web-based 3D viewer for BIM models with integrated IDS (Information Delivery Specification) validation and AI-powered assistance. Built with React, Vite, Three.js, and That Open Engine libraries, it runs fully in the browser and is optimized for hosting on GitHub Pages.
+A powerful web-based 3D viewer for BIM models with integrated IDS (Information Delivery Specification) validation, BCF and quantity take-off. Built with React, Vite, Three.js, and That Open Engine libraries, it runs fully in the browser and is optimized for hosting on GitHub Pages.
 
-**All data is processed locally in the user's browser (PC, phone, tablet, etc.). Exception: AI Chat sends data to the configured AI provider. If AI Chat is not used, no model data leaves the user's device.** 
+**All data is processed locally in the user's browser (PC, phone, tablet, etc.). No model data leaves the user's device.** 
 
-## Recent Changes (v0.2.3)
+## Savora 2.0 (major update)
 
-- **Parametric Filter 2.0:** Complete architecture rebuild. Features cascading dropdowns (dependent values), robust property fetching (Standard + Psets), and saved configurations.
-- **UI Enhancements:** Resizable panels for Filter and IDS tools. Corrected z-index layering for dialogs and dropdowns.
-- **IDS Creator Update:** "Edit Requirement" dropdowns now auto-populate with values from the selected example object.
-- **Bug Fixes:** Resolved issues with "Category only" filtering and boolean logic in rules.
+Savora 2.0 is rebuilt on the latest That Open Engine (`@thatopen/components` 3.6, `components-front` 3.6, `fragments` 3.6, `ui` / `ui-obc` 3.4, `web-ifc` 0.0.81, `three` 0.187). We reuse That Open's ready-made components and UI wherever they exist and keep our own code to the Savora-specific tools.
+
+**What changed**
+
+- **That Open UI everywhere:** the app shell is a `bim-grid` with a tabbed sidebar, a floating `bim-toolbar` and the `bim-view-cube`. Menus, panels, tables and forms are the standard `@thatopen/ui` components, themed with Savora colours.
+- **Sub-apps:** the 7,500-line `App.tsx` is gone. Each feature lives in `src/apps/<name>`.
+- **IDS Checker on That Open `IDSSpecifications`:** our own validator, workers and caches are replaced by the engine's validator and the ui-obc IDS chart.
+- **New features from That Open:** BCF topics (create, comment, viewpoints, import/export `.bcf`), 2D plan and elevation views, saved viewpoints, area / volume / angle measurement, first-person and plan navigation, X-ray (ghost) mode, render styles from the new deferred postproduction pipeline, classifications (category / storey / model) with isolate & hide.
+- **Technical drawings (Drawings tab):** floor plans and elevations projected from the model (TechnicalDrawings + EdgeProjector), dimensions, angles, slopes, leaders, callouts and symbols (DrawingEditor), A1/A3 sheets with a Savora title block (bim-sheet-board) and DXF export. Edge projection uses WebGPU, so it needs a browser with WebGPU (current Chrome, Edge, Safari).
+- **Sections and display:** section fills and outlines on every clipping plane and 2D view (ClipStyler), selection outline (Outliner), note pins (Marker, placed with FastModelPicker), sun shadows (ShadowedScene) and measurement snap settings, all in the toolbar's Display menu.
+- **Search tab:** saved queries by IFC class and attribute (ItemsFinder) with isolate/select, import/export as JSON, a category pie chart and an attribute distribution chart (ui-obc charts). The Properties tab shows the selection's bounding box (BoundingBoxer).
+- **Data tab:** point clouds (PointCloudLoader, Potree 2.0), Gaussian splats (SplatLoader, `.ply`), IFC road/rail alignments with stations and cross sections (CivilNavigators), and the IFC splitter: split an IFC file into parts or export the selection as a new IFC, all in the browser.
+- **Modern Savora look:** colours from the logo (orange network brain, navy wordmark) on That Open design tokens, Plus Jakarta Sans, an icon rail for the sub-apps, floating rounded cards, a frosted-glass toolbar and matching light and dark modes. Icons are bundled with the app (`npm run icons` regenerates `src/shell/icons.json`), so nothing is fetched from the Iconify API.
+- **Kept and wired to the new engine:** Parametric Filter, QTO with Excel cost database and IDS Creator (with "validate" straight into the checker).
+- **AI Chat removed:** AI will come back later as an MCP server; 2.0 has no AI provider or stored API key.
+- **Robustness:** the fragments worker and web-ifc wasm are now bundled with the app and always match the installed versions (no runtime download from thatopen.github.io / unpkg).
+
+**Project structure**
+
+```
+src/
+  main.ts                 boot + bim-grid layout
+  core/                   engine setup, ViewerApi adapter, item data helpers, app bus
+  shell/                  header, theme, progress overlay
+  apps/
+    models/               load IFC/FRAG, models list, spatial tree, classifications
+    properties/           itemsData table, search, TSV/CSV export
+    viewport/             toolbar: camera, visibility, clipping, measurements, display
+    ids/                  IDS Checker (That Open) + IDS Creator (React)
+    bcf/                  BCF topics (That Open)
+    views/                2D views + viewpoints (That Open)
+    drawings/             technical drawings, annotations, sheets, DXF (That Open)
+    search/               saved queries + charts (That Open)
+    data/                 point clouds, splats, civil alignments, IFC splitter (That Open)
+    filter/ qto/          Savora React tools
+    legacy/ReactApps.tsx  mounts the React tools above the That Open layout
+```
 
 ## Usage Guide
 
@@ -60,13 +93,6 @@ A powerful web-based 3D viewer for BIM models with integrated IDS (Information D
 8. Click **Save** to download the `.ids` XML file
 9. Click **Load** to import and edit existing IDS files
 
-### Using the AI Assistant
-1. Click the **Chat** button in the top toolbar (or floating icon in the lower-right)
-2. Ensure you have your Google Gemini or OpenAI API key configured
-3. Select an element in the 3D viewer for context (optional)
-4. Type your question in natural language (e.g., "What fire rating does this wall have?")
-5. The AI will analyze your model and provide answers based on element properties
-
 ### Tips & Shortcuts
 - **Mouse Navigation**:
   - Left click + drag: Rotate view
@@ -100,7 +126,6 @@ npm run deploy
 - **Memory Usage**: Multiple large models loaded simultaneously may cause memory issues in some browsers.
 - **Unicode Characters**: Some property names with special characters (en-dash vs hyphen) are normalized for validation accuracy.
 - **Browser Compatibility**: Best experience on Chrome/Edge. Firefox and Safari are supported but may have minor rendering differences.
-- **AI Assistant**: Requires valid Google Gemini API key or OpenAI API key and internet connection. Responses depend on API availability and rate limits.
 
 ## Troubleshooting
  
@@ -125,7 +150,6 @@ npm run deploy
 - **Zustand** for lightweight state management
 - **IndexedDB** for client-side IDS data persistence
 - **Web Workers** for non-blocking validation and property extraction
-- **AI API:s** for AI-powered assistance
 
 ## Roadmap
 
