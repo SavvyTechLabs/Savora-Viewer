@@ -16,15 +16,10 @@ export default defineConfig({
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 8000,
-    rollupOptions: {
-      output: {
-        manualChunks(id) {
-          if (!id.includes('node_modules')) return;
-          if (id.includes('@thatopen') || id.includes('three') || id.includes('web-ifc') || id.includes('camera-controls')) return 'engine';
-          return 'vendor';
-        },
-      },
-    },
+    // No manualChunks: splitting three / That Open and their dependents into
+    // separate hand-picked chunks created a circular chunk import that broke
+    // module initialisation order in production ("Cannot access … before
+    // initialization"). Rollup's own splitting keeps the order correct.
   },
   worker: { format: 'es' },
 });
