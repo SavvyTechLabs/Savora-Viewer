@@ -58,13 +58,9 @@ export async function createEngine(): Promise<SavoraEngine> {
   world.scene.distanceRenderer.excludedObjects.add(grid.three);
 
 
-  // Postproduction (deferred pipeline, That Open default look)
-  const { postproduction } = world.renderer;
-  postproduction.enabled = true;
-  void postproduction.deferred;
-  postproduction.mode = OBF.PostproductionMode.DEFERRED;
-  postproduction.style = OBF.PostproductionAspect.COLOR_PEN_SHADOWS;
-  postproduction.basePass.isolatedMaterials.push(grid.material);
+  // Postproduction is switched on by enablePostproduction() once the viewport is
+  // in the page; enabling it on a zero-size canvas clears zero-size render
+  // targets (GL_INVALID_FRAMEBUFFER_OPERATION warnings).
   world.dynamicAnchor = false;
 
   // Fragments
@@ -152,6 +148,21 @@ export async function createEngine(): Promise<SavoraEngine> {
 
 /** Original IFC files by model id (used by the IFC splitter / extractor). */
 export const ifcSources = new Map<string, File>();
+
+/** Deferred postproduction pipeline (That Open default look). Call after the viewport is laid out. */
+export async function enablePostproduction(engine: SavoraEngine) {
+  const { viewport, world } = engine;
+  for (let i = 0; i < 60 && (viewport.clientWidth === 0 || viewport.clientHeight === 0); i++) {
+    await new Promise(requestAnimationFrame);
+  }
+  world.renderer!.resize();
+  const { postproduction } = world.renderer!;
+  postproduction.enabled = true;
+  void postproduction.deferred;
+  postproduction.mode = OBF.PostproductionMode.DEFERRED;
+  postproduction.style = OBF.PostproductionAspect.COLOR_PEN_SHADOWS;
+  postproduction.basePass.isolatedMaterials.push(engine.grid.material);
+}
 
 /** Loads .ifc or .frag files with progress. Returns created model ids. */
 export async function loadFiles(

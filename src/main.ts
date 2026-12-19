@@ -12,7 +12,7 @@ import * as BUIC from '@thatopen/ui-obc';
 import '@fontsource-variable/plus-jakarta-sans';
 import './shell/theme.css';
 import { registerIcons } from './shell/icons';
-import { createEngine } from './core/engine';
+import { createEngine, enablePostproduction } from './core/engine';
 import { createViewerApi } from './core/viewerApi';
 import { createHeader } from './shell/header';
 import { createProgressOverlay } from './shell/progress';
@@ -133,6 +133,7 @@ async function boot() {
   applyLayout();
   document.body.append(grid);
 
+  await enablePostproduction(engine);
   setupViewport(engine);
 
   // Selecting an element jumps to the Properties tab
